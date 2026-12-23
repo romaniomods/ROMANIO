@@ -63,8 +63,8 @@ if not checkRemoteServer() then
     os.exit()
 end
 
-local LICENSE_KEY = "ROMANIO-UNLIMITED-HD8KFEH9-DEVICE-1-DAY"
-local EXPIRY_DATE = "2030-01-14"
+local LICENSE_KEY = "ROMANIO-MODS-LUA24H"
+local EXPIRY_DATE = "2026-12-25"
 
 local function dateNumber()
     local y, m, d = os.date("*t").year, os.date("*t").month, os.date("*t").day
@@ -83,7 +83,7 @@ local function checkLicense()
         gg.alert("EXPIRY-BYPASS TELEGRAM DM @ROMANIOMODSV1")
         os.exit()
     end
-    if dateNumber() > expiry then
+    if dateNumber() >= expiry then
         gg.alert("⏳ Key Expired!\nExpiry: " .. EXPIRY_DATE)
         os.exit()
     end
