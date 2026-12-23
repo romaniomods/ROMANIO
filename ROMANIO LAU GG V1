@@ -110,67 +110,95 @@ local activeState = {
     ['GLITCH FIRE'] = false
 }
 
+local MAX_RESULTS = 500
+
+local function safeSearchAndEdit(ranges, searchHex, editHex, limit)
+    gg.clearResults()
+    gg.setRanges(ranges)
+    gg.searchNumber(searchHex, gg.TYPE_BYTE)
+    local count = gg.getResultsCount()
+    if count == 0 then
+        gg.clearResults()
+        return 0
+    end
+    local fetchCount = math.min(count, limit or MAX_RESULTS)
+    gg.getResults(fetchCount)
+    gg.editAll(editHex, gg.TYPE_BYTE)
+    gg.clearResults()
+    return fetchCount
+end
+
 local functions = {
     ['FAST SWITCH'] = function()
         if activeState['FAST SWITCH'] then
             gg.alert("⚠️ LUA ALREADY ACTIVE")
             return
         end
-        gg.setRanges(gg.REGION_ANONYMOUS | gg.REGION_CODE_APP)
-        gg.searchNumber('h 3F 00 00 80 3E', gg.TYPE_BYTE)
-        if gg.getResultsCount() == 0 then
-            gg.clearResults()
+        local edited = safeSearchAndEdit(
+            gg.REGION_ANONYMOUS,
+            'h 3F 00 00 80 3E',
+            'h1E 00 00 80 1E'
+        )
+        if edited == 0 then
             gg.toast('⚠️ FAST SWITCH: sin resultados')
             return
         end
-        gg.getResults(gg.getResultsCount())
-        gg.editAll('h1E 00 00 80 1E', gg.TYPE_BYTE)
-        gg.clearResults()
         activeState['FAST SWITCH'] = true
-        gg.alert('🎯 FAST SWITCH Activated ✅')
+        gg.alert('🎯 FAST SWITCH Activated ✅ (' .. edited .. ')')
     end,
-    
+
     ['DARG HEAD'] = function()
         if activeState['DARG HEAD'] then
             gg.alert("⚠️ LUA ALREADY ACTIVE")
             return
         end
-        gg.setRanges(gg.REGION_ANONYMOUS)
-        gg.searchNumber('h 62 00 6F 00 6E 00 65 00 5F 00 4C 00 65 00 66 00 74 00 5F 00 57 00 65 00 61 00 70 00 6F 00 6E 00', gg.TYPE_BYTE)
-        gg.getResults(gg.getResultsCount())
-        gg.editAll('h 62 00 6F 00 6E 00 65 00 5F 00 4E 00 65 00 63 00 6B 00', gg.TYPE_BYTE)
-        gg.clearResults()
-        
-        gg.searchNumber('h 23 AA A6 B8 46 0A CD 70', gg.TYPE_BYTE)
-        gg.getResults(gg.getResultsCount())
-        gg.editAll('h 23 AA A6 B8 B2 F7 1F A4', gg.TYPE_BYTE)
-        gg.clearResults()
-        
-        gg.searchNumber('h 57 27 13 BE C5 26 27 BC 1F 02 81 B3 D6 2D 8B 29 73 4E D6 34 CB 5F 13 BE BA 55 7D 3F 00 00 80 3F 00 00 80 3F 00 00 80 3F', gg.TYPE_BYTE)
-        gg.getResults(gg.getResultsCount())
-        gg.editAll('h EC 51 B8 BD 3B 64 29 BD 1F 02 81 B3 D6 2D 8B 29 73 4E D6 34 CB 5F 13 BE BA 55 7D 3F 72 1C C7 3F 72 1C C7 3F 72 1C C7 3F', gg.TYPE_BYTE)
-        gg.clearResults()
-        
-        gg.searchNumber('h 7B D5 FE BD 6B F1 AE BC DA 65 8F B3 38 C2 15 2A 1F CD 04 35 42 A6 36 BE 0D E5 7B 3F 01 00 80 3F 01 00 80 3F 00 00 80 3F', gg.TYPE_BYTE)
-        gg.getResults(gg.getResultsCount())
-        gg.editAll('h EC 51 B8 BD 3B 64 29 BD DA 65 8F B3 38 C2 15 2A 1F CD 04 35 42 A6 36 BE 0D E5 7B 3F 00 00 C0 3F 00 00 C0 3F 00 00 C0 3F', gg.TYPE_BYTE)
-        gg.clearResults()
+        local steps = {
+            {
+                'h 62 00 6F 00 6E 00 65 00 5F 00 4C 00 65 00 66 00 74 00 5F 00 57 00 65 00 61 00 70 00 6F 00 6E 00',
+                'h 62 00 6F 00 6E 00 65 00 5F 00 4E 00 65 00 63 00 6B 00 00 00'
+            },
+            {
+                'h 23 AA A6 B8 46 0A CD 70',
+                'h 23 AA A6 B8 B2 F7 1F A4'
+            },
+            {
+                'h 57 27 13 BE C5 26 27 BC 1F 02 81 B3 D6 2D 8B 29 73 4E D6 34 CB 5F 13 BE BA 55 7D 3F 00 00 80 3F 00 00 80 3F 00 00 80 3F',
+                'h EC 51 B8 BD 3B 64 29 BD 1F 02 81 B3 D6 2D 8B 29 73 4E D6 34 CB 5F 13 BE BA 55 7D 3F 72 1C C7 3F 72 1C C7 3F 72 1C C7 3F'
+            },
+            {
+                'h 7B D5 FE BD 6B F1 AE BC DA 65 8F B3 38 C2 15 2A 1F CD 04 35 42 A6 36 BE 0D E5 7B 3F 01 00 80 3F 01 00 80 3F 00 00 80 3F',
+                'h EC 51 B8 BD 3B 64 29 BD DA 65 8F B3 38 C2 15 2A 1F CD 04 35 42 A6 36 BE 0D E5 7B 3F 00 00 C0 3F 00 00 C0 3F 00 00 C0 3F'
+            },
+        }
+        local totalEdited = 0
+        for _, step in ipairs(steps) do
+            totalEdited = totalEdited + safeSearchAndEdit(gg.REGION_ANONYMOUS, step[1], step[2])
+        end
+        if totalEdited == 0 then
+            gg.toast('⚠️ DARG HEAD: no results found')
+            return
+        end
         activeState['DARG HEAD'] = true
-        gg.alert('💀 DARG HEAD Activated ✅')
+        gg.alert('💀 DARG HEAD Activated ✅ (' .. totalEdited .. ')')
     end,
-    
+
     ['ANTENNA NECK ACTIVATE'] = function()
         if activeState['ANTENNA NECK ACTIVATE'] then
             gg.alert("⚠️ LUA ALREADY ACTIVE")
             return
         end
-        gg.setRanges(gg.REGION_ANONYMOUS)
-        gg.searchNumber("h73 6C 20 35 00 00 80 3F", gg.TYPE_BYTE)
-        gg.getResults(1500)
-        gg.editAll("h73 6C 20 35 9A 19 7A 43", gg.TYPE_BYTE)
-        gg.clearResults()
+        local edited = safeSearchAndEdit(
+            gg.REGION_ANONYMOUS,
+            "h73 6C 20 35 00 00 80 3F",
+            "h73 6C 20 35 9A 19 7A 43",
+            1500
+        )
+        if edited == 0 then
+            gg.toast('⚠️ ANTENNA NECK: no results found')
+            return
+        end
         activeState['ANTENNA NECK ACTIVATE'] = true
-        gg.alert('🛰️ANTENNA NECK Activated ✅')
+        gg.alert('🛰️ANTENNA NECK Activated ✅ (' .. edited .. ')')
     end,
 
     ['GLITCH FIRE'] = function()
@@ -178,18 +206,17 @@ local functions = {
             gg.alert("⚠️ LUA ALREADY ACTIVE")
             return
         end
-        gg.setRanges(gg.REGION_ANONYMOUS | gg.REGION_CODE_APP)
-        gg.searchNumber('h 90 C1 00 00 70 41 01 00 00 00 00 00 C0 3F 00 00 00 3F 00 00 80 3F', gg.TYPE_BYTE)
-        if gg.getResultsCount() == 0 then
-            gg.clearResults()
+        local edited = safeSearchAndEdit(
+            gg.REGION_ANONYMOUS,
+            'h 90 C1 00 00 70 41 01 00 00 00 00 00 C0 3F 00 00 00 3F 00 00 80 3F',
+            'h 90 C1 00 00 70 41 01 00 00 00 00 00 00 BF 00 00 00 3F 00 00 80 3F'
+        )
+        if edited == 0 then
             gg.toast('⚠️ GLITCH FIRE: no results found')
             return
         end
-        gg.getResults(gg.getResultsCount())
-        gg.editAll('h 90 C1 00 00 70 41 01 00 00 00 00 00 00 BF 00 00 00 3F 00 00 80 3F', gg.TYPE_BYTE)
-        gg.clearResults()
         activeState['GLITCH FIRE'] = true
-        gg.alert('🔥 GLITCH FIRE Activated ✅')
+        gg.alert('🔥 GLITCH FIRE Activated ✅ (' .. edited .. ')')
     end,
 }
 
@@ -229,15 +256,11 @@ local keys = {
 local EXIT_IDX = #labels
 
 local function main()
-    local lua = -1
     while true do
         if gg.isVisible(true) then
-            lua = 1
             gg.setVisible(false)
             gg.toast(" 🧸 ROMANIO ")
-        end
-        gg.clearResults()
-        if lua == 1 then
+            gg.clearResults()
             local sel = gg.multiChoice(labels, nil, HEADER)
             if sel == nil then
                 gg.toast(" 🧸 ROMANIO ")
@@ -266,8 +289,8 @@ local function main()
                     gg.toast(' ✅ Eᴊᴇᴄᴜᴛᴀᴅᴏꜱ: ' .. count .. ' Fᴜɴᴄɪᴏɴᴇꜱ ')
                 end
             end
-            lua = -1
         end
+        gg.sleep(150)
     end
 end
 
